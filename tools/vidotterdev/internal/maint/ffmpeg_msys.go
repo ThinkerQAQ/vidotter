@@ -162,6 +162,13 @@ func FFmpegWindows(root, source, output, tag string) error {
 	if err := run(root, env, msys, "-lc", strings.Join(commands, " && ")); err != nil {
 		return err
 	}
+	if err := copyFile(filepath.Join(source, "COPYING.LGPLv2.1"), filepath.Join(output, "COPYING.LGPLv2.1")); err != nil {
+		return fmt.Errorf("copy FFmpeg LGPL license: %w", err)
+	}
+	sourceNote := fmt.Sprintf("FFmpeg %s\nSource: https://github.com/FFmpeg/FFmpeg/tree/%s\nArchive: https://github.com/FFmpeg/FFmpeg/archive/refs/tags/%s.tar.gz\nSHA-256: %s\nBuild: VidOtter minimal static Windows x64 build; see tools/vidotterdev/internal/maint/ffmpeg_msys.go for the pinned configure flags.\n", tag, tag, tag, ffmpegSourceSHA)
+	if err := os.WriteFile(filepath.Join(output, "ffmpeg-slim-SOURCE.txt"), []byte(sourceNote), 0o644); err != nil {
+		return err
+	}
 	return run(output, nil, filepath.Join(output, "ffmpeg-slim.exe"), "-hide_banner", "-version")
 }
 func bashQuote(value string) string {
@@ -202,7 +209,10 @@ func extractTarGzipStripOne(archive, destination string) error {
 		if err != nil {
 			return err
 		}
-		parts := strings.Split(filepath.ToSlash(header.Name), "/")
+		// Tar archives commonly include an explicit top-level directory entry ("name/").
+		// Strip trailing separators so that entry is recognized as the wrapper root.
+		entryName := strings.TrimSuffix(filepath.ToSlash(header.Name), "/")
+		parts := strings.Split(entryName, "/")
 		if len(parts) < 2 {
 			continue
 		}

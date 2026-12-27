@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>VidOtter 视频预览</title>
+  <link rel="stylesheet" href="player.css">
+</head>
+<body>
+  <main class="player-page">
+    <header class="player-header">
+      <a class="back-link" href="#" id="closePlayer">关闭</a>
+      <div class="player-heading">
+        <strong>VidOtter 视频预览</strong>
+        <span id="mediaName">正在读取媒体资源…</span>
+      </div>
+      <span id="mediaType" class="media-type"></span>
+    </header>
+    <section class="player-stage" aria-label="视频播放器">
+      <p id="playerStatus" class="player-status" role="status">正在读取媒体资源…</p>
+      <div id="playerMount" class="player-mount"></div>
+    </section>
+    <p id="playerError" class="player-error" role="alert" hidden></p>
+  </main>
+  <script type="module" src="player.js"></script>
+</body>
+</html>

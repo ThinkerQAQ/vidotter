@@ -82,6 +82,7 @@ type bridgeServer struct {
 	browserMedia     *browserMediaHub
 	browserInstallMu sync.Mutex
 	browserAgent     *browserAutomationProxy
+	preview          *previewSessionStore
 	browserWake      chan struct{}
 	httpServer       *http.Server
 	restart          func()
@@ -182,6 +183,8 @@ func runBridge() error {
 	mux.HandleFunc("/v1/tasks", server.handleTasks)
 	mux.HandleFunc("/v1/browser/media", server.handleBrowserMedia)
 	mux.HandleFunc("/v1/browser/media/", server.handleBrowserMedia)
+	mux.HandleFunc("/v1/preview/sessions", server.handlePreviewSessions)
+	mux.HandleFunc("/v1/preview/", server.handlePreviewResource)
 	mux.HandleFunc("/v1/browser/commands/next", server.handleBrowserCommands)
 	mux.HandleFunc("/v1/browser/commands/result", server.handleBrowserCommands)
 	mux.HandleFunc("/v1/browser/automation", server.handleBrowserAutomation)

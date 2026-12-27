@@ -229,6 +229,8 @@ go -C tools/vidotterdev run . build
 
 `verify` 执行两个 Go 模块的测试、扩展 JS 语法检查与脚本测试，成功后输出 `Go and browser checks passed`。`build` 将当前系统的 Bridge 编译到 `.build/out/`，开发安装见 [3.2](#32-安装开发版本)。
 
+修改随扩展打包的 Video.js 播放器依赖或入口时，运行 `npm ci --prefix tools/player-assets` 和 `npm run build --prefix tools/player-assets`，生成的播放器 Bundle 位于 `extension/player/`，需要与源码变更一起提交。
+
 跨平台编译示例：
 
 ```bash

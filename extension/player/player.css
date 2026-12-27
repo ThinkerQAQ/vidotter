@@ -1,0 +1,32 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: #f8fafc;
+  background: #0b0f16;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; min-width: 320px; min-height: 100%; margin: 0; }
+body { min-height: 100vh; background: #0b0f16; }
+.player-page { width: min(100% - 32px, 1180px); margin: 0 auto; padding: 20px 0 32px; }
+.player-header { display: flex; align-items: center; gap: 16px; min-height: 48px; margin-bottom: 16px; }
+.back-link { flex: none; color: #cbd5e1; text-decoration: none; font-size: 13px; }
+.back-link:hover { color: #fff; }
+.player-heading { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 3px; }
+.player-heading strong { font-size: 15px; }
+.player-heading span { overflow: hidden; color: #94a3b8; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.media-type { flex: none; padding: 4px 8px; border: 1px solid #334155; border-radius: 6px; color: #cbd5e1; font-size: 11px; }
+.player-stage { position: relative; display: grid; min-height: 220px; place-items: center; overflow: hidden; border: 1px solid #1e293b; border-radius: 12px; background: #000; }
+.player-mount { width: 100%; }
+video-player { display: block; width: 100%; }
+video-skin { display: block; width: 100%; aspect-ratio: 16 / 9; }
+video, hlsjs-video { display: block; width: 100%; height: 100%; }
+.player-status { position: absolute; z-index: 1; margin: 0; padding: 8px 12px; color: #cbd5e1; font-size: 13px; pointer-events: none; }
+.player-status[hidden] { display: none; }
+.player-error { margin: 12px 2px; color: #fca5a5; font-size: 13px; line-height: 1.6; }
+.player-error[hidden] { display: none; }
+@media (max-width: 600px) {
+  .player-page { width: calc(100% - 20px); padding-top: 12px; }
+  .player-header { gap: 10px; }
+  .player-heading strong { font-size: 13px; }
+  .player-heading span { max-width: 52vw; }
+}
