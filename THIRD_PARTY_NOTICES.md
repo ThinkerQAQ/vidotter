@@ -2,6 +2,12 @@
 
 The Apache-2.0 license in `LICENSE` covers VidOtter's original source code and documentation. It does not replace the licenses of the components listed below.
 
+## Video.js player
+
+The browser extension bundles the Video.js 10.10.0 HTML player (`@videojs/html`), its HLS playback adapter (`@videojs/hlsjs-video`), `hls.js` 1.7.4, and their runtime dependencies. The upstream Video.js packages are Apache-2.0; each bundled dependency retains its own license. The corresponding license texts are included under `extension/player/licenses/`, and exact package versions are pinned in `tools/player-assets/package-lock.json`. The minified browser bundle is generated from `tools/player-assets/videojs.entry.js` with esbuild 0.25.12. Its pinned npm dependencies and lockfile are kept in `tools/player-assets/`.
+
+Upstream: <https://github.com/videojs/video.js>
+
 ## FFmpeg
 
 Desktop release packages may include a separate FFmpeg Slim executable built from FFmpeg 8.1.2. The current build disables GPL and nonfree components and reports `LGPL-2.1-or-later`.

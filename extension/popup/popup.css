@@ -191,7 +191,7 @@ button:disabled { opacity: .55; cursor: default; }
 .url { display: block; }
 .url { margin-top: 2px; overflow: hidden; color: #849096; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
 .media-actions { display: flex; flex: none; gap: 4px; }
-.copy, .download { padding: 5px 8px; }
+.preview, .copy, .download { padding: 5px 8px; }
 
 .jobs-heading { margin-top: 3px; }
 .jobs-toolbar { display: flex; align-items: center; gap: 8px; }

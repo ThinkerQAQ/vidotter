@@ -274,26 +274,35 @@ async function restartBridge() {
   throw new Error(lastError && lastError.message || "Bridge 重启超时");
 }
 
-async function buildBridgeTask(resource, page, quality, playlist, subtitles) {
-  if (VidOtterMedia.mediaExpiring(resource)) {
-    throw new Error("媒体链接已过期或即将过期，请刷新页面并重新播放后选择新媒体");
-  }
+async function readMediaRequestContext(resource, page) {
   const resolveFromPage = resource.kind === "resolved-media-page" || resource.kind === "dash";
   const mediaURL = resolveFromPage ? String(page && page.url || resource.url) : resource.url;
   const pageURL = String(page && page.url || "");
   const cookieStoreId = await VidOtterCookies.storeIDForTab(chrome.cookies, resource.tabId);
   const [mediaCookies, pageCookies] = await Promise.all([
     VidOtterCookies.forURL(chrome.cookies, mediaURL, resource.tabId, resource.frameId, cookieStoreId),
-    pageURL && pageURL !== mediaURL ? VidOtterCookies.forURL(chrome.cookies, pageURL, resource.tabId, 0, cookieStoreId) : Promise.resolve([])
+    pageURL && pageURL !== mediaURL
+      ? VidOtterCookies.forURL(chrome.cookies, pageURL, resource.tabId, 0, cookieStoreId)
+      : Promise.resolve([])
   ]);
+  return { resolveFromPage, cookieStoreId, mediaCookies, pageCookies };
+}
+
+async function buildBridgeTask(resource, page, quality, playlist, subtitles) {
+  if (VidOtterMedia.mediaExpiring(resource)) {
+    throw new Error("媒体链接已过期或即将过期，请刷新页面并重新播放后选择新媒体");
+  }
+  const context = await readMediaRequestContext(resource, page);
   return VidOtterLauncher.buildTask(
     resource,
     page,
     quality || "",
-    mediaCookies,
-    pageCookies.length ? pageCookies : (resolveFromPage ? mediaCookies : []),
+    context.mediaCookies,
+    context.pageCookies.length
+      ? context.pageCookies
+      : (context.resolveFromPage ? context.mediaCookies : []),
     playlist || "ask",
-    cookieStoreId,
+    context.cookieStoreId,
     subtitles
   );
 }
@@ -601,6 +610,80 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   chrome.action.setBadgeText({ tabId, text: "" }).catch(() => {});
 });
 
+function trustedPreviewUI(sender) {
+  try {
+    const url = new URL(String(sender && sender.url || ""));
+    return (url.protocol === "chrome-extension:" && url.host === chrome.runtime.id) ||
+      (url.origin === "http://127.0.0.1:17891" && url.pathname.startsWith("/console/"));
+  } catch (_) {
+    return false;
+  }
+}
+
+async function openMediaPreview(tabId, resourceId, sender) {
+  if (!trustedPreviewUI(sender)) throw new Error("不允许从此页面打开媒体预览");
+  if (!Number.isInteger(tabId) || tabId < 0 || typeof resourceId !== "string" || !resourceId || resourceId.length > 128) {
+    throw new Error("预览资源参数无效");
+  }
+  const [resources, tab] = await Promise.all([VidOtterStore.get(tabId), chrome.tabs.get(tabId)]);
+  const resource = resources.find(item => item.id === resourceId);
+  if (!resource || !["hls", "mp4"].includes(resource.kind) || !VidOtterMedia.validHTTPURL(resource.url)) {
+    throw new Error("媒体资源已不存在或暂不支持预览");
+  }
+  if (VidOtterMedia.mediaExpiring(resource)) {
+    throw new Error("媒体链接即将过期，请返回原网页重新播放后再预览");
+  }
+  if (!/^https?:\/\//.test(String(tab.url || ""))) {
+    throw new Error("原视频页面已关闭或发生跳转");
+  }
+  const query = new URLSearchParams({ tabId: String(tabId), resourceId });
+  const playerURL = chrome.runtime.getURL("player/player.html") + "?" + query.toString();
+  await chrome.tabs.create({ url: playerURL });
+  return { ok: true };
+}
+
+async function getMediaPreview(tabId, resourceId, sender) {
+  let senderURL;
+  try { senderURL = new URL(String(sender && sender.url || "")); } catch (_) {}
+  if (!senderURL || senderURL.protocol !== "chrome-extension:" ||
+      senderURL.host !== chrome.runtime.id || senderURL.pathname !== "/player/player.html") {
+    throw new Error("不允许读取媒体预览资源");
+  }
+  if (!Number.isInteger(tabId) || tabId < 0 || typeof resourceId !== "string" || !resourceId || resourceId.length > 128) {
+    throw new Error("预览资源参数无效");
+  }
+  const [resources, tab] = await Promise.all([VidOtterStore.get(tabId), chrome.tabs.get(tabId)]);
+  const resource = resources.find(item => item.id === resourceId);
+  if (!resource || !["hls", "mp4"].includes(resource.kind) || !VidOtterMedia.validHTTPURL(resource.url)) {
+    throw new Error("媒体资源已不存在或暂不支持预览");
+  }
+  if (VidOtterMedia.mediaExpiring(resource)) {
+    throw new Error("媒体链接已过期，请返回原网页重新播放后再预览");
+  }
+  if (!/^https?:\/\//.test(String(tab.url || ""))) {
+    throw new Error("原视频页面已关闭或发生跳转");
+  }
+  const context = await readMediaRequestContext(resource, { url: tab.url });
+  const preview = await bridgeFetch("/v1/preview/sessions", {
+    method: "POST",
+    body: JSON.stringify({
+      url: resource.url,
+      kind: resource.kind,
+      referer: tab.url,
+      userAgent: navigator.userAgent,
+      mediaCookies: context.mediaCookies
+    })
+  });
+  return {
+    ok: true,
+    url: preview.url,
+    sessionId: preview.sessionId,
+    kind: resource.kind,
+    name: VidOtterMedia.resourceName(resource),
+    requiresCredentials: context.mediaCookies.length > 0
+  };
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || !message.action) return;
 
@@ -696,6 +779,32 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       userAgent: message.userAgent || "",
       detectedAt: Date.now()
     }).then(() => sendResponse({ ok: true }), error => sendResponse({ ok: false, error: String(error) }));
+    return true;
+  }
+
+  if (message.action === "media.preview.open") {
+    openMediaPreview(message.tabId, message.resourceId, sender)
+      .then(result => sendResponse(result), error => sendResponse({ ok: false, error: error.message || String(error) }));
+    return true;
+  }
+
+  if (message.action === "media.preview.get") {
+    getMediaPreview(message.tabId, message.resourceId, sender)
+      .then(sendResponse, error => sendResponse({ ok: false, error: error.message || String(error) }));
+    return true;
+  }
+
+  if (message.action === "media.preview.close") {
+    let senderURL;
+    try { senderURL = new URL(String(sender && sender.url || "")); } catch (_) {}
+    if (!senderURL || senderURL.protocol !== "chrome-extension:" ||
+        senderURL.host !== chrome.runtime.id || senderURL.pathname !== "/player/player.html" ||
+        !/^[a-f0-9]{64}$/.test(String(message.sessionId || ""))) {
+      sendResponse({ ok: false });
+      return false;
+    }
+    bridgeFetch("/v1/preview/" + message.sessionId + "/close", { method: "DELETE" })
+      .then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
     return true;
   }
 

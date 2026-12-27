@@ -229,6 +229,8 @@ go -C tools/vidotterdev run . build
 
 `verify` runs tests for both Go modules, extension JavaScript syntax checks, and script tests. Success prints `Go and browser checks passed`. `build` compiles the current platform's Bridge into `.build/out/`; see [3.2](#32-install-a-development-version) for a development installation.
 
+When updating the bundled Video.js player, run `npm ci --prefix tools/player-assets` and `npm run build --prefix tools/player-assets`. The generated bundle is written to `extension/player/` and committed with the source change.
+
 For example, cross-compile for Windows:
 
 ```bash

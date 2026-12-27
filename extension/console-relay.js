@@ -8,7 +8,7 @@
     "ui.language.get", "ui.language.set",
     "ui.about",
     "ui.logs.get", "ui.logs.set", "bridge.logs.list", "bridge.logs.clear",
-    "media.list", "media.clear", "media.download", "media.playlist.probe",
+    "media.list", "media.clear", "media.download", "media.playlist.probe", "media.preview.open",
     "bridge.environment", "bridge.tools", "bridge.tool.action", "bridge.mcp.capabilities", "bridge.config.save",
     "tool.config.save", "bridge.jobs.list", "bridge.jobs.clear",
     "bridge.job.export-partial", "bridge.job.retry", "bridge.job.resume", "bridge.job.pause", "bridge.job.open",

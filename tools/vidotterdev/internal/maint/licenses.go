@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 // Licenses uses upstream's collector rather than implementing a license parser.
@@ -49,8 +50,14 @@ func Licenses(root string) error {
 		if closeErr != nil {
 			return closeErr
 		}
-		if err := copyFile(filepath.Join(runtime.GOROOT(), "LICENSE"), filepath.Join(output, "Go-LICENSE")); err != nil {
-			return err
+		goLicense := filepath.Join(runtime.GOROOT(), "LICENSE")
+		if _, err := os.Stat(goLicense); os.IsNotExist(err) {
+			// Some packaged Go toolchains (including Nix's) omit the top-level
+			// license file. Fall back to the matching official source license cache.
+			goLicense = filepath.Join(root, ".build", "cache", "source", "Go-"+strings.TrimPrefix(runtime.Version(), "go")+"-LICENSE")
+		}
+		if err := copyFile(goLicense, filepath.Join(output, "Go-LICENSE")); err != nil {
+			return fmt.Errorf("copy Go license for %s: %w", runtime.Version(), err)
 		}
 		if err := os.WriteFile(filepath.Join(output, "BUILD.txt"), []byte(runtime.Version()+"\n"+target.OS+"/"+target.Arch+"\nCollector: github.com/google/go-licenses/v2 v2.0.1\n"), 0644); err != nil {
 			return err

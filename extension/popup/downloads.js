@@ -56,6 +56,10 @@
       node.querySelector(".label").textContent = resource.label;
       node.querySelector(".url").textContent = resource.url;
       node.querySelector(".url").title = resource.url;
+      const previewButton = node.querySelector(".preview");
+      previewButton.hidden = !root.VidOtterMediaPreview.canPreview(resource);
+      previewButton.addEventListener("click", () => root.VidOtterMediaPreview.open(resource, api)
+        .catch(error => api.setMessage("downloadMessage", error.message || String(error), "error")));
       node.querySelector(".copy").addEventListener("click", event => copyResource(resource, event.currentTarget));
       node.querySelector(".download").addEventListener("click", () => download(resource));
       list.appendChild(node);

@@ -1,0 +1,14 @@
+{
+  "name": "vidotter-player-assets",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild videojs.entry.js --bundle --format=esm --minify --outfile=../../extension/player/videojs.bundle.js"
+  },
+  "devDependencies": {
+    "@videojs/html": "10.10.0",
+    "@videojs/hlsjs-video": "10.10.0",
+    "esbuild": "0.25.12"
+  }
+}

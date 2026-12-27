@@ -1,6 +1,7 @@
 # Local caches and build outputs
 /.cache/
 /.build/
+/tools/player-assets/node_modules/
 
 # Release and generated artifacts
 /dist/
